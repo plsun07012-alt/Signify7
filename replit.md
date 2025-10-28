@@ -119,14 +119,22 @@ Preferred communication style: Simple, everyday language.
 The application is designed to be privacy-first, with all AI processing happening locally in the browser to protect user data and ensure real-time performance.
 
 ## Recent Changes
+- **October 28, 2025 - MULTI-MODEL ENSEMBLE SYSTEM**: Implemented 4-model accuracy enhancement
+  - **1 Main Model** covering all 10 BIM gestures (gagal, lulus, peperiksaan, sains, sejarah, pinjam, salin, warna, bahasa, ajar)
+  - **3 Specialist Models** providing expert second opinions:
+    - Specialist #1: sejarah, bahasa, salin
+    - Specialist #2: warna, pinjam, peperiksaan
+    - Specialist #3: gagal, lulus, ajar, sains
+  - **Enhanced Ensemble Strategy**: Consults specialists for top-2 predictions (not just low confidence)
+  - **Weighted Prediction Blending**: 60% main model + 40% specialist model for higher accuracy
+  - **Adaptive Consecutive Detection**: Requires 4 frames when confidence >85%, 6 frames when 70-85%, 8 frames when <70%
+  - **Exponential Moving Average (EMA)**: Temporal smoothing with alpha=0.3 to reduce flickering
+  - **EMA Decay**: Confidence decays by 0.8x when detections lapse to prevent premature triggers
+  - All models stored in `client/public/model/` and `client/public/model-specialist-*/`
+  - System achieves higher accuracy through multi-model verification and intelligent blending
+
 - **October 12, 2025 - LOCAL MODEL INTEGRATION**: Migrated to local Teachable Machine model
-- **New Gesture Set**: 4 custom gestures (local model):
-  - **TOLONG(LAH)** (Please Help): Hand gesture politely requesting help (formal)
-  - **TOLONG(BANTU)** (Help/Assist): Hand gesture offering or requesting assistance
-  - **KELUARGA** (Family): Hand gesture representing family or relatives
-  - **SAKIT** (Sick/Pain): Hand gesture indicating sickness or pain
-- Model files now stored locally in `client/public/model/` for faster loading and offline support
-- Updated all gesture references across application components with new label mappings (Tolong(lah)=0, Tolong(bantu)=1, Keluarga=2, Sakit=3)
+- **New Gesture Set**: 10 custom BIM gestures for academic context
+- Model files now stored locally for faster loading and offline support
 - Training data from old gestures automatically cleared on app load
-- All UI components, instructions, and TTS updated to reflect new gesture set
 - Audio system ready for new gesture pronunciations (files need to be provided)
