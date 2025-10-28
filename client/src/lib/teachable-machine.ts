@@ -3,7 +3,10 @@ import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local Teachable Machine model
 const MODEL_URL = '/model/';
-const SPECIALIST_MODEL_URL = '/model-specialist/';
+const SPECIALIST_MODELS = [
+  { url: '/model-specialist/', gestures: ['sejarah', 'bahasa', 'salin'] },
+  { url: '/model-specialist-2/', gestures: ['warna', 'pinjam', 'peperiksaan'] }
+];
 
 // Label mapping for display (model outputs -> display labels)
 const LABEL_MAPPING: Record<string, string> = {
@@ -19,14 +22,16 @@ const LABEL_MAPPING: Record<string, string> = {
   'ajar': 'ajar'
 };
 
-// Gestures that have a specialist model for better accuracy
-const SPECIALIST_GESTURES = ['sejarah', 'bahasa', 'salin'];
+interface SpecialistModelData {
+  model: tf.LayersModel;
+  metadata: any;
+  gestures: string[];
+}
 
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
   private metadata: any = null;
-  private specialistModel: tf.LayersModel | null = null;
-  private specialistMetadata: any = null;
+  private specialistModels: SpecialistModelData[] = [];
 
   async loadModel(): Promise<void> {
     try {
@@ -45,22 +50,30 @@ export class TeachableMachineModel {
       this.metadata = await metadataFetch.json();
       console.log('✅ Main model loaded! Labels:', this.metadata.labels);
       
-      // Load the specialist model for sejarah, bahasa, salin
-      try {
-        console.log('Loading specialist model from:', SPECIALIST_MODEL_URL);
-        this.specialistModel = await tf.loadLayersModel(SPECIALIST_MODEL_URL + 'model.json', {
-          onProgress: (fraction) => {
-            console.log('Specialist model loading progress:', Math.round(fraction * 100) + '%');
-          }
-        });
-        const specialistMetadataFetch = await fetch(SPECIALIST_MODEL_URL + 'metadata.json');
-        this.specialistMetadata = await specialistMetadataFetch.json();
-        console.log('✅ Specialist model loaded! Labels:', this.specialistMetadata.labels);
-      } catch (error) {
-        console.warn('⚠️ Specialist model not available, using main model only:', error);
+      // Load all specialist models
+      for (const specialistConfig of SPECIALIST_MODELS) {
+        try {
+          console.log(`Loading specialist model for ${specialistConfig.gestures.join(', ')} from:`, specialistConfig.url);
+          const model = await tf.loadLayersModel(specialistConfig.url + 'model.json', {
+            onProgress: (fraction) => {
+              console.log(`Specialist model (${specialistConfig.gestures[0]}...) loading:`, Math.round(fraction * 100) + '%');
+            }
+          });
+          const metadataFetch = await fetch(specialistConfig.url + 'metadata.json');
+          const metadata = await metadataFetch.json();
+          
+          this.specialistModels.push({
+            model,
+            metadata,
+            gestures: specialistConfig.gestures
+          });
+          console.log(`✅ Specialist model loaded! Labels:`, metadata.labels);
+        } catch (error) {
+          console.warn(`⚠️ Specialist model for ${specialistConfig.gestures.join(', ')} not available:`, error);
+        }
       }
       
-      console.log('🎯 Models loaded successfully! Main gestures:', this.metadata.labels.length);
+      console.log('🎯 Models loaded successfully! Main gestures:', this.metadata.labels.length, '| Specialist models:', this.specialistModels.length);
     } catch (error) {
       console.error('Failed to load Teachable Machine model:', error);
       console.error('Error message:', error instanceof Error ? error.message : String(error));
@@ -114,39 +127,40 @@ export class TeachableMachineModel {
       // Get top prediction from main model
       let topResult = results.sort((a, b) => b.probability - a.probability)[0];
       
-      // Check if we should consult the specialist model
-      if (topResult && 
-          SPECIALIST_GESTURES.includes(topResult.className) && 
-          this.specialistModel && 
-          this.specialistMetadata &&
-          topResult.probability < 0.80) {
-        
-        console.log(`🔍 Consulting specialist model for ${topResult.className} (main confidence: ${(topResult.probability * 100).toFixed(1)}%)`);
-        
-        // Run specialist model prediction
-        const specialistOutput = this.specialistModel.predict(tensor) as tf.Tensor;
-        const specialistData = await specialistOutput.data();
-        specialistOutput.dispose();
-        
-        const specialistResults = Array.from(specialistData).map((probability, index) => {
-          const modelLabel = this.specialistMetadata.labels[index];
-          const displayLabel = LABEL_MAPPING[modelLabel] || modelLabel;
-          return {
-            className: displayLabel,
-            probability: Number(probability)
-          };
-        });
-        
-        console.log('🎓 Specialist model predictions:', specialistResults.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
-        
-        const specialistTopResult = specialistResults.sort((a, b) => b.probability - a.probability)[0];
-        
-        // Use specialist model if it's more confident
-        if (specialistTopResult && specialistTopResult.probability > topResult.probability) {
-          console.log(`✨ Using specialist model: ${specialistTopResult.className} (${(specialistTopResult.probability * 100).toFixed(1)}%) > main: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
-          topResult = specialistTopResult;
-        } else {
-          console.log(`📊 Keeping main model result: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+      // Check if we should consult any specialist models
+      if (topResult && topResult.probability < 0.80) {
+        // Find specialist models that cover this gesture
+        for (const specialistModel of this.specialistModels) {
+          if (specialistModel.gestures.includes(topResult.className)) {
+            console.log(`🔍 Consulting specialist model for ${topResult.className} (main confidence: ${(topResult.probability * 100).toFixed(1)}%)`);
+            
+            // Run specialist model prediction
+            const specialistOutput = specialistModel.model.predict(tensor) as tf.Tensor;
+            const specialistData = await specialistOutput.data();
+            specialistOutput.dispose();
+            
+            const specialistResults = Array.from(specialistData).map((probability, index) => {
+              const modelLabel = specialistModel.metadata.labels[index];
+              const displayLabel = LABEL_MAPPING[modelLabel] || modelLabel;
+              return {
+                className: displayLabel,
+                probability: Number(probability)
+              };
+            });
+            
+            console.log(`🎓 Specialist model predictions (${specialistModel.gestures.join(', ')}):`, specialistResults.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
+            
+            const specialistTopResult = specialistResults.sort((a, b) => b.probability - a.probability)[0];
+            
+            // Use specialist model if it's more confident
+            if (specialistTopResult && specialistTopResult.probability > topResult.probability) {
+              console.log(`✨ Using specialist model: ${specialistTopResult.className} (${(specialistTopResult.probability * 100).toFixed(1)}%) > main: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+              topResult = specialistTopResult;
+            } else {
+              console.log(`📊 Keeping main model result: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+            }
+            break; // Only use one specialist model per gesture
+          }
         }
       }
       
