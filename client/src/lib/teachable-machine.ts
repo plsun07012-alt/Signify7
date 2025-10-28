@@ -93,7 +93,7 @@ export class TeachableMachineModel {
       // Get top prediction
       const topResult = results.sort((a, b) => b.probability - a.probability)[0];
       
-      if (topResult && topResult.probability > 0.08) {
+      if (topResult && topResult.probability > 0.15) {
         console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
@@ -185,7 +185,7 @@ export class BIMSignDetector {
           current.probability > prev.probability ? current : prev
         );
         
-        if (bestML.probability > 0.10) { // More sensitive threshold for better detection
+        if (bestML.probability > 0.2) { // Lower threshold for custom model
           mlResult = bestML;
           console.log('🤖 CUSTOM ML prediction:', bestML.className, 'confidence:', bestML.probability);
         }
