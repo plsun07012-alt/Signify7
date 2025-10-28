@@ -93,7 +93,7 @@ export class TeachableMachineModel {
       // Get top prediction
       const topResult = results.sort((a, b) => b.probability - a.probability)[0];
       
-      if (topResult && topResult.probability > 0.15) {
+      if (topResult && topResult.probability > 0.05) {
         console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
