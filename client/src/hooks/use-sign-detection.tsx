@@ -107,7 +107,7 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
   useEffect(() => {
     if (!isActive || isModelLoading) return;
 
-    const interval = setInterval(detect, 120); // Increased to ~8 FPS for fast gesture detection
+    const interval = setInterval(detect, 60); // Increased to ~16 FPS for very fast gesture detection
     
     return () => {
       clearInterval(interval);
