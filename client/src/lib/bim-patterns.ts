@@ -25,8 +25,45 @@ export class BIMPatternDetector {
     this.ctx = this.canvas.getContext('2d')!;
   }
 
-  // Simple gesture patterns for BIM words - relies on ML model only
-  private patterns: HandGesturePattern[] = [];
+  // Simple gesture patterns for BIM words
+  private patterns: HandGesturePattern[] = [
+    {
+      name: 'help',
+      bimWord: 'tolong',
+      patterns: {
+        brightness: [0.5, 0.6, 0.5], // Help gesture
+        movement: 'vertical',
+        duration: 1500
+      }
+    },
+    {
+      name: 'assist',
+      bimWord: 'bantu',
+      patterns: {
+        brightness: [0.6, 0.7, 0.6], // Assist gesture
+        movement: 'stable',
+        duration: 2000
+      }
+    },
+    {
+      name: 'family',
+      bimWord: 'keluarga',
+      patterns: {
+        brightness: [0.5, 0.6, 0.5], // Family gesture
+        movement: 'stable',
+        duration: 2000
+      }
+    },
+    {
+      name: 'sick',
+      bimWord: 'sakit',
+      patterns: {
+        brightness: [0.4, 0.5, 0.4], // Sick/pain gesture
+        movement: 'stable',
+        duration: 1500
+      }
+    }
+  ];
 
   detectPatternFromVideo(videoElement: HTMLVideoElement): string | null {
     try {

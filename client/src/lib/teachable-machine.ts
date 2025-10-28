@@ -3,11 +3,6 @@ import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local Teachable Machine model
 const MODEL_URL = '/model/';
-const SPECIALIST_MODELS = [
-  { url: '/model-specialist/', gestures: ['sejarah', 'bahasa', 'salin'] },
-  { url: '/model-specialist-2/', gestures: ['warna', 'pinjam', 'peperiksaan'] },
-  { url: '/model-specialist-3/', gestures: ['gagal', 'lulus', 'ajar', 'sains'] }
-];
 
 // Label mapping for display (model outputs -> display labels)
 const LABEL_MAPPING: Record<string, string> = {
@@ -23,16 +18,9 @@ const LABEL_MAPPING: Record<string, string> = {
   'ajar': 'ajar'
 };
 
-interface SpecialistModelData {
-  model: tf.LayersModel;
-  metadata: any;
-  gestures: string[];
-}
-
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
   private metadata: any = null;
-  private specialistModels: SpecialistModelData[] = [];
 
   async loadModel(): Promise<void> {
     try {
@@ -40,41 +28,18 @@ export class TeachableMachineModel {
       await tf.ready();
       console.log('TensorFlow.js backend ready:', tf.getBackend());
       
-      // Load the main BIM model
-      console.log('Loading main BIM model from:', MODEL_URL);
+      // Load the new BIM model
+      console.log('Loading BIM model from:', MODEL_URL);
       this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
         onProgress: (fraction) => {
-          console.log('Main model loading progress:', Math.round(fraction * 100) + '%');
+          console.log('Model loading progress:', Math.round(fraction * 100) + '%');
         }
       });
       const metadataFetch = await fetch(MODEL_URL + 'metadata.json');
       this.metadata = await metadataFetch.json();
-      console.log('✅ Main model loaded! Labels:', this.metadata.labels);
+      console.log('✅ Model loaded! Labels:', this.metadata.labels);
       
-      // Load all specialist models
-      for (const specialistConfig of SPECIALIST_MODELS) {
-        try {
-          console.log(`Loading specialist model for ${specialistConfig.gestures.join(', ')} from:`, specialistConfig.url);
-          const model = await tf.loadLayersModel(specialistConfig.url + 'model.json', {
-            onProgress: (fraction) => {
-              console.log(`Specialist model (${specialistConfig.gestures[0]}...) loading:`, Math.round(fraction * 100) + '%');
-            }
-          });
-          const metadataFetch = await fetch(specialistConfig.url + 'metadata.json');
-          const metadata = await metadataFetch.json();
-          
-          this.specialistModels.push({
-            model,
-            metadata,
-            gestures: specialistConfig.gestures
-          });
-          console.log(`✅ Specialist model loaded! Labels:`, metadata.labels);
-        } catch (error) {
-          console.warn(`⚠️ Specialist model for ${specialistConfig.gestures.join(', ')} not available:`, error);
-        }
-      }
-      
-      console.log('🎯 Models loaded successfully! Main gestures:', this.metadata.labels.length, '| Specialist models:', this.specialistModels.length);
+      console.log('🎯 Model loaded successfully! Total gestures:', this.metadata.labels.length);
     } catch (error) {
       console.error('Failed to load Teachable Machine model:', error);
       console.error('Error message:', error instanceof Error ? error.message : String(error));
@@ -102,11 +67,11 @@ export class TeachableMachineModel {
         .div(255.0)
         .expandDims(0);
       
-      console.log('🎯 Running main model prediction...');
+      console.log('🎯 Running prediction...');
       console.log('🎯 Tensor shape:', tensor.shape);
       console.log('🎯 Model input shape:', this.model.inputs[0].shape);
       
-      // Run main model prediction
+      // Run model prediction
       const modelOutput = this.model.predict(tensor) as tf.Tensor;
       console.log('🎯 Model output shape:', modelOutput.shape);
       
@@ -123,71 +88,14 @@ export class TeachableMachineModel {
         };
       });
       
-      console.log('🎯 Main model predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
+      console.log('🎯 Predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      // Get top 2 predictions from main model for specialist consultation
-      const sortedResults = [...results].sort((a, b) => b.probability - a.probability);
-      const top2Gestures = sortedResults.slice(0, 2).map(r => r.className);
+      // Get top prediction
+      const topResult = results.sort((a, b) => b.probability - a.probability)[0];
       
-      // Enhanced ensemble: consult specialists for top-2 predictions
-      const ensemblePredictions = new Map<string, { mainProb: number; specialistProb?: number }>();
-      
-      // Initialize with main model predictions
-      results.forEach(r => {
-        ensemblePredictions.set(r.className, { mainProb: r.probability });
-      });
-      
-      // Consult specialists for top-2 gestures
-      for (const gesture of top2Gestures) {
-        const specialistModel = this.specialistModels.find(sm => sm.gestures.includes(gesture));
-        
-        if (specialistModel) {
-          console.log(`🔍 Consulting specialist for top-${top2Gestures.indexOf(gesture) + 1} gesture: ${gesture} (main: ${(ensemblePredictions.get(gesture)!.mainProb * 100).toFixed(1)}%)`);
-          
-          // Run specialist model prediction
-          const specialistOutput = specialistModel.model.predict(tensor) as tf.Tensor;
-          const specialistData = await specialistOutput.data();
-          specialistOutput.dispose();
-          
-          // Store specialist predictions
-          specialistModel.metadata.labels.forEach((label: string, index: number) => {
-            const displayLabel = LABEL_MAPPING[label] || label;
-            const existing = ensemblePredictions.get(displayLabel);
-            if (existing) {
-              existing.specialistProb = Number(specialistData[index]);
-            }
-          });
-          
-          console.log(`🎓 Specialist predictions: ${specialistModel.gestures.map(g => {
-            const prob = ensemblePredictions.get(g)?.specialistProb || 0;
-            return `${g}: ${(prob * 100).toFixed(1)}%`;
-          }).join(', ')}`);
-        }
-      }
-      
-      // Blend predictions: weighted average (60% main, 40% specialist when available)
-      const blendedResults = Array.from(ensemblePredictions.entries()).map(([className, probs]) => {
-        let finalProb = probs.mainProb;
-        
-        if (probs.specialistProb !== undefined) {
-          // Weighted ensemble: 60% main + 40% specialist
-          finalProb = (0.6 * probs.mainProb) + (0.4 * probs.specialistProb);
-          console.log(`🔄 Blending ${className}: main(${(probs.mainProb * 100).toFixed(1)}%) + specialist(${(probs.specialistProb * 100).toFixed(1)}%) = ${(finalProb * 100).toFixed(1)}%`);
-        }
-        
-        return {
-          className,
-          probability: finalProb
-        };
-      });
-      
-      // Sort and return full distribution for downstream fallback logic
-      const sortedBlended = blendedResults.sort((a, b) => b.probability - a.probability);
-      
-      if (sortedBlended[0] && sortedBlended[0].probability > 0.05) {
-        console.log(`🎯 Final ensemble prediction: ${sortedBlended[0].className} (${(sortedBlended[0].probability * 100).toFixed(1)}%)`);
-        // Return top result for now, but keep full distribution available
-        return [sortedBlended[0]];
+      if (topResult && topResult.probability > 0.15) {
+        console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+        return [topResult];
       }
       
       console.log('🎯 No confident predictions found');
@@ -396,6 +304,64 @@ export class BIMSignDetector {
     // Specific BIM gesture detection based on hand shapes and movements
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
+    // TOLONG(LAH): Palm rubbing chest - open palm with vertical rubbing motion in chest area
+    if (
+      handContour.fingerCount >= 4 && // Open palm (4-5 fingers)
+      handContour.openness > 0.5 && // Palm is open
+      movementPattern.direction === 'vertical' && // Rubbing motion is vertical
+      movementPattern.speed > 0.05 && // Has movement
+      handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8 // Chest area
+    ) {
+      detections.push({ 
+        gesture: 'tolong(lah)', 
+        confidence: 0.85, 
+        reason: 'Palm rubbing chest detected' 
+      });
+    }
+    
+    // TOLONG(BANTU): Thumbs up gesture - single finger pointing up
+    if (
+      handContour.fingerCount === 1 && // Thumbs up shows only 1 finger
+      handContour.aspectRatio < 1.0 && // Vertical orientation (taller than wide)
+      handContour.spreadRatio < 0.5 && // Compact, not spread out
+      movementPattern.direction === 'stable' // Held steady
+    ) {
+      detections.push({ 
+        gesture: 'tolong(bantu)', 
+        confidence: 0.9, 
+        reason: 'Thumbs up gesture detected' 
+      });
+    }
+    
+    // TOLONG(BANTU): Alternative detection - 2 fingers (thumb + part of hand visible)
+    if (
+      handContour.fingerCount === 2 && // Sometimes thumb + knuckle visible
+      handContour.aspectRatio < 0.7 && // Still vertical
+      handContour.spreadRatio < 0.4 && // Compact shape
+      movementPattern.direction === 'stable'
+    ) {
+      detections.push({ 
+        gesture: 'tolong(bantu)', 
+        confidence: 0.85, 
+        reason: 'Thumbs up (with partial hand) detected' 
+      });
+    }
+    
+    // SAKIT: Hands mimicking claws facing upward - spread fingers with upward orientation
+    if (
+      handContour.fingerCount >= 3 && // Multiple fingers visible
+      handContour.spreadRatio > 0.6 && // Fingers spread apart like claws
+      handContour.aspectRatio < 1.2 && // Wider than tall (claw spread)
+      handContour.openness < 0.5 && // Fingers curved (not fully open)
+      movementPattern.direction === 'stable' // Held steady facing up
+    ) {
+      detections.push({ 
+        gesture: 'sakit', 
+        confidence: 0.8, 
+        reason: 'Claw-like hand shape detected' 
+      });
+    }
+    
     // Return the highest confidence detection
     if (detections.length > 0) {
       const best = detections.reduce((prev, current) => 
@@ -447,8 +413,6 @@ export class BIMSignDetector {
       region.area > largest.area ? region : largest
     );
     
-    console.log(`✋ Hand detected via movement: ${handRegion.width}x${handRegion.height} px at (${Math.round(handRegion.centerX)}, ${Math.round(handRegion.centerY)})`);
-    
     // Analyze hand shape characteristics
     const fingerCount = this.countFingersInRegion(handRegion);
     const aspectRatio = handRegion.width / handRegion.height;
@@ -491,11 +455,11 @@ export class BIMSignDetector {
       return [];
     }
     
-    // Find differences between frames (very sensitive threshold)
+    // Find differences between frames (more sensitive threshold)
     const diff = new Uint8ClampedArray(width * height);
     for (let i = 0; i < width * height; i++) {
       const diffValue = Math.abs(currentGray[i] - this.lastFrameData[i]);
-      diff[i] = diffValue > 5 ? 255 : 0; // Very sensitive - detect even small movements
+      diff[i] = diffValue > 8 ? 255 : 0; // Lower threshold for more sensitive movement detection
     }
     
     this.lastFrameData = currentGray.slice();
@@ -503,13 +467,7 @@ export class BIMSignDetector {
     // Find connected components (moving regions)
     const regions = this.findConnectedComponents(diff, width, height);
     
-    const movingRegions = regions.filter(region => region.area > 30); // Very sensitive to small movements
-    
-    if (movingRegions.length > 0) {
-      console.log(`🎯 Found ${movingRegions.length} moving region(s), largest: ${movingRegions[0].area} pixels`);
-    }
-    
-    return movingRegions;
+    return regions.filter(region => region.area > 50); // Lower threshold for smaller movements
   }
 
   // Find connected components in binary image

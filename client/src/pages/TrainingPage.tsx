@@ -44,16 +44,16 @@ export default function TrainingPage() {
   const gestures: GestureLabel[] = ['gagal', 'lulus', 'peperiksaan', 'sains', 'sejarah', 'pinjam', 'salin', 'warna', 'bahasa', 'ajar'];
   
   const gestureInstructions = {
-    'gagal': 'Fail gesture - two hands in fists shaking left and right',
+    'gagal': 'Fail gesture',
     'lulus': 'Pass gesture - two clenched fists on top of each other followed by a check sign',
-    'peperiksaan': 'Examination gesture - TWO hands up moving up and down next to face',
+    'peperiksaan': 'Examination gesture',
     'sains': 'Science gesture - two hands in thumbs up signs laid horizontally and rotating',
-    'sejarah': 'History gesture - one hand up next to face',
-    'pinjam': 'Borrow gesture - two hands together in borrowing motion',
+    'sejarah': 'History gesture',
+    'pinjam': 'Borrow gesture',
     'salin': 'Copy gesture - two hands with one hand on top of the other as if taking and placing something on the palm',
-    'warna': 'Color gesture - hand waving in rainbow motion',
+    'warna': 'Color gesture',
     'bahasa': 'Language gesture - two hands moving outwards like waves',
-    'ajar': 'Teach gesture - hand pointing and teaching motion'
+    'ajar': 'Teach gesture'
   };
 
   useEffect(() => {
