@@ -14,7 +14,7 @@ const LABEL_MAPPING: Record<string, string> = {
   'pinjam': 'pinjam',
   'salin': 'salin',
   'warna': 'warna',
-  'language': 'language',
+  'language': 'bahasa',
   'ajar': 'ajar'
 };
 
@@ -138,7 +138,7 @@ export class BIMSignDetector {
     'pinjam': 'Borrow gesture',
     'salin': 'Copy gesture',
     'warna': 'Color gesture',
-    'language': 'Language gesture - two hands moving outwards like waves',
+    'bahasa': 'Language gesture - two hands moving outwards like waves',
     'ajar': 'Teach gesture'
   };
 

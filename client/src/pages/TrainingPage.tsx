@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Camera, Play, Square, Download, Upload, RefreshCw, Check, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-type GestureLabel = 'gagal' | 'lulus' | 'peperiksaan' | 'sains' | 'sejarah' | 'pinjam' | 'salin' | 'warna' | 'language' | 'ajar';
+type GestureLabel = 'gagal' | 'lulus' | 'peperiksaan' | 'sains' | 'sejarah' | 'pinjam' | 'salin' | 'warna' | 'bahasa' | 'ajar';
 
 interface TrainingData {
   gesture: GestureLabel;
@@ -30,7 +30,7 @@ export default function TrainingPage() {
   const [modelMetrics, setModelMetrics] = useState<ModelMetrics>({
     accuracy: 0,
     confidence: 0,
-    samples: { gagal: 0, lulus: 0, peperiksaan: 0, sains: 0, sejarah: 0, pinjam: 0, salin: 0, warna: 0, language: 0, ajar: 0 },
+    samples: { gagal: 0, lulus: 0, peperiksaan: 0, sains: 0, sejarah: 0, pinjam: 0, salin: 0, warna: 0, bahasa: 0, ajar: 0 },
     lastTrained: 'Never'
   });
   const [isTraining, setIsTraining] = useState(false);
@@ -41,7 +41,7 @@ export default function TrainingPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
 
-  const gestures: GestureLabel[] = ['gagal', 'lulus', 'peperiksaan', 'sains', 'sejarah', 'pinjam', 'salin', 'warna', 'language', 'ajar'];
+  const gestures: GestureLabel[] = ['gagal', 'lulus', 'peperiksaan', 'sains', 'sejarah', 'pinjam', 'salin', 'warna', 'bahasa', 'ajar'];
   
   const gestureInstructions = {
     'gagal': 'Fail gesture',
@@ -52,7 +52,7 @@ export default function TrainingPage() {
     'pinjam': 'Borrow gesture',
     'salin': 'Copy gesture',
     'warna': 'Color gesture',
-    'language': 'Language gesture - two hands moving outwards like waves',
+    'bahasa': 'Language gesture - two hands moving outwards like waves',
     'ajar': 'Teach gesture'
   };
 
@@ -103,7 +103,7 @@ export default function TrainingPage() {
         
         toast({
           title: "Training Data Cleared",
-          description: "Old training data has been removed for new BIM words (gagal, lulus, peperiksaan, sains, sejarah, pinjam, salin, warna, language, ajar)",
+          description: "Old training data has been removed for new BIM words (gagal, lulus, peperiksaan, sains, sejarah, pinjam, salin, warna, bahasa, ajar)",
         });
       } else {
         setTrainingData(data);
@@ -113,7 +113,7 @@ export default function TrainingPage() {
   };
 
   const updateMetrics = (data: TrainingData[]) => {
-    const samples = { gagal: 0, lulus: 0, peperiksaan: 0, sains: 0, sejarah: 0, pinjam: 0, salin: 0, warna: 0, language: 0, ajar: 0 } as Record<GestureLabel, number>;
+    const samples = { gagal: 0, lulus: 0, peperiksaan: 0, sains: 0, sejarah: 0, pinjam: 0, salin: 0, warna: 0, bahasa: 0, ajar: 0 } as Record<GestureLabel, number>;
     data.forEach(item => samples[item.gesture]++);
     
     const totalSamples = Object.values(samples).reduce((a, b) => a + b, 0);

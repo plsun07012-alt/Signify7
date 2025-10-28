@@ -77,7 +77,7 @@ export function useTextToSpeech() {
       const utterance = new SpeechSynthesisUtterance(text);
       
       // Use Malay language for BIM words, fallback to English
-      const malayWords = ['gagal', 'lulus', 'peperiksaan', 'sains', 'sejarah', 'pinjam', 'salin', 'warna', 'language', 'ajar'];
+      const malayWords = ['gagal', 'lulus', 'peperiksaan', 'sains', 'sejarah', 'pinjam', 'salin', 'warna', 'bahasa', 'ajar'];
       const isMalayWord = malayWords.includes(text.toLowerCase());
       
       if (isMalayWord) {
