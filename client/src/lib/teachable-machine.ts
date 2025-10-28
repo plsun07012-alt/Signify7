@@ -355,6 +355,8 @@ export class BIMSignDetector {
       region.area > largest.area ? region : largest
     );
     
+    console.log(`✋ Hand detected via movement: ${handRegion.width}x${handRegion.height} px at (${Math.round(handRegion.centerX)}, ${Math.round(handRegion.centerY)})`);
+    
     // Analyze hand shape characteristics
     const fingerCount = this.countFingersInRegion(handRegion);
     const aspectRatio = handRegion.width / handRegion.height;
@@ -397,11 +399,11 @@ export class BIMSignDetector {
       return [];
     }
     
-    // Find differences between frames (more sensitive threshold)
+    // Find differences between frames (very sensitive threshold)
     const diff = new Uint8ClampedArray(width * height);
     for (let i = 0; i < width * height; i++) {
       const diffValue = Math.abs(currentGray[i] - this.lastFrameData[i]);
-      diff[i] = diffValue > 8 ? 255 : 0; // Lower threshold for more sensitive movement detection
+      diff[i] = diffValue > 5 ? 255 : 0; // Very sensitive - detect even small movements
     }
     
     this.lastFrameData = currentGray.slice();
@@ -409,7 +411,13 @@ export class BIMSignDetector {
     // Find connected components (moving regions)
     const regions = this.findConnectedComponents(diff, width, height);
     
-    return regions.filter(region => region.area > 50); // Lower threshold for smaller movements
+    const movingRegions = regions.filter(region => region.area > 30); // Very sensitive to small movements
+    
+    if (movingRegions.length > 0) {
+      console.log(`🎯 Found ${movingRegions.length} moving region(s), largest: ${movingRegions[0].area} pixels`);
+    }
+    
+    return movingRegions;
   }
 
   // Find connected components in binary image
