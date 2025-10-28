@@ -133,10 +133,10 @@ export class BIMSignDetector {
     'gagal': 'Fail gesture',
     'lulus': 'Pass gesture - two clenched fists on top of each other followed by a check sign',
     'peperiksaan': 'Examination gesture',
-    'sains': 'Science gesture',
+    'sains': 'Science gesture - two hands in thumbs up signs laid horizontally and rotating',
     'sejarah': 'History gesture',
     'pinjam': 'Borrow gesture',
-    'salin': 'Copy gesture',
+    'salin': 'Copy gesture - two hands with one hand on top of the other as if taking and placing something on the palm',
     'warna': 'Color gesture',
     'bahasa': 'Language gesture - two hands moving outwards like waves',
     'ajar': 'Teach gesture'
