@@ -3,6 +3,7 @@ import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local Teachable Machine model
 const MODEL_URL = '/model/';
+const SPECIALIST_MODEL_URL = '/model-specialist/';
 
 // Label mapping for display (model outputs -> display labels)
 const LABEL_MAPPING: Record<string, string> = {
@@ -18,9 +19,14 @@ const LABEL_MAPPING: Record<string, string> = {
   'ajar': 'ajar'
 };
 
+// Gestures that have a specialist model for better accuracy
+const SPECIALIST_GESTURES = ['sejarah', 'bahasa', 'salin'];
+
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
   private metadata: any = null;
+  private specialistModel: tf.LayersModel | null = null;
+  private specialistMetadata: any = null;
 
   async loadModel(): Promise<void> {
     try {
@@ -28,18 +34,33 @@ export class TeachableMachineModel {
       await tf.ready();
       console.log('TensorFlow.js backend ready:', tf.getBackend());
       
-      // Load the new BIM model
-      console.log('Loading BIM model from:', MODEL_URL);
+      // Load the main BIM model
+      console.log('Loading main BIM model from:', MODEL_URL);
       this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
         onProgress: (fraction) => {
-          console.log('Model loading progress:', Math.round(fraction * 100) + '%');
+          console.log('Main model loading progress:', Math.round(fraction * 100) + '%');
         }
       });
       const metadataFetch = await fetch(MODEL_URL + 'metadata.json');
       this.metadata = await metadataFetch.json();
-      console.log('✅ Model loaded! Labels:', this.metadata.labels);
+      console.log('✅ Main model loaded! Labels:', this.metadata.labels);
       
-      console.log('🎯 Model loaded successfully! Total gestures:', this.metadata.labels.length);
+      // Load the specialist model for sejarah, bahasa, salin
+      try {
+        console.log('Loading specialist model from:', SPECIALIST_MODEL_URL);
+        this.specialistModel = await tf.loadLayersModel(SPECIALIST_MODEL_URL + 'model.json', {
+          onProgress: (fraction) => {
+            console.log('Specialist model loading progress:', Math.round(fraction * 100) + '%');
+          }
+        });
+        const specialistMetadataFetch = await fetch(SPECIALIST_MODEL_URL + 'metadata.json');
+        this.specialistMetadata = await specialistMetadataFetch.json();
+        console.log('✅ Specialist model loaded! Labels:', this.specialistMetadata.labels);
+      } catch (error) {
+        console.warn('⚠️ Specialist model not available, using main model only:', error);
+      }
+      
+      console.log('🎯 Models loaded successfully! Main gestures:', this.metadata.labels.length);
     } catch (error) {
       console.error('Failed to load Teachable Machine model:', error);
       console.error('Error message:', error instanceof Error ? error.message : String(error));
@@ -67,11 +88,11 @@ export class TeachableMachineModel {
         .div(255.0)
         .expandDims(0);
       
-      console.log('🎯 Running prediction...');
+      console.log('🎯 Running main model prediction...');
       console.log('🎯 Tensor shape:', tensor.shape);
       console.log('🎯 Model input shape:', this.model.inputs[0].shape);
       
-      // Run model prediction
+      // Run main model prediction
       const modelOutput = this.model.predict(tensor) as tf.Tensor;
       console.log('🎯 Model output shape:', modelOutput.shape);
       
@@ -88,13 +109,49 @@ export class TeachableMachineModel {
         };
       });
       
-      console.log('🎯 Predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
+      console.log('🎯 Main model predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      // Get top prediction
-      const topResult = results.sort((a, b) => b.probability - a.probability)[0];
+      // Get top prediction from main model
+      let topResult = results.sort((a, b) => b.probability - a.probability)[0];
+      
+      // Check if we should consult the specialist model
+      if (topResult && 
+          SPECIALIST_GESTURES.includes(topResult.className) && 
+          this.specialistModel && 
+          this.specialistMetadata &&
+          topResult.probability < 0.80) {
+        
+        console.log(`🔍 Consulting specialist model for ${topResult.className} (main confidence: ${(topResult.probability * 100).toFixed(1)}%)`);
+        
+        // Run specialist model prediction
+        const specialistOutput = this.specialistModel.predict(tensor) as tf.Tensor;
+        const specialistData = await specialistOutput.data();
+        specialistOutput.dispose();
+        
+        const specialistResults = Array.from(specialistData).map((probability, index) => {
+          const modelLabel = this.specialistMetadata.labels[index];
+          const displayLabel = LABEL_MAPPING[modelLabel] || modelLabel;
+          return {
+            className: displayLabel,
+            probability: Number(probability)
+          };
+        });
+        
+        console.log('🎓 Specialist model predictions:', specialistResults.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
+        
+        const specialistTopResult = specialistResults.sort((a, b) => b.probability - a.probability)[0];
+        
+        // Use specialist model if it's more confident
+        if (specialistTopResult && specialistTopResult.probability > topResult.probability) {
+          console.log(`✨ Using specialist model: ${specialistTopResult.className} (${(specialistTopResult.probability * 100).toFixed(1)}%) > main: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+          topResult = specialistTopResult;
+        } else {
+          console.log(`📊 Keeping main model result: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+        }
+      }
       
       if (topResult && topResult.probability > 0.05) {
-        console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+        console.log(`🎯 Final prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
       
