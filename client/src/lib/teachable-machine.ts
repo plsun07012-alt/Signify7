@@ -125,49 +125,69 @@ export class TeachableMachineModel {
       
       console.log('🎯 Main model predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      // Get top prediction from main model
-      let topResult = results.sort((a, b) => b.probability - a.probability)[0];
+      // Get top 2 predictions from main model for specialist consultation
+      const sortedResults = [...results].sort((a, b) => b.probability - a.probability);
+      const top2Gestures = sortedResults.slice(0, 2).map(r => r.className);
       
-      // Check if we should consult any specialist models
-      if (topResult && topResult.probability < 0.80) {
-        // Find specialist models that cover this gesture
-        for (const specialistModel of this.specialistModels) {
-          if (specialistModel.gestures.includes(topResult.className)) {
-            console.log(`🔍 Consulting specialist model for ${topResult.className} (main confidence: ${(topResult.probability * 100).toFixed(1)}%)`);
-            
-            // Run specialist model prediction
-            const specialistOutput = specialistModel.model.predict(tensor) as tf.Tensor;
-            const specialistData = await specialistOutput.data();
-            specialistOutput.dispose();
-            
-            const specialistResults = Array.from(specialistData).map((probability, index) => {
-              const modelLabel = specialistModel.metadata.labels[index];
-              const displayLabel = LABEL_MAPPING[modelLabel] || modelLabel;
-              return {
-                className: displayLabel,
-                probability: Number(probability)
-              };
-            });
-            
-            console.log(`🎓 Specialist model predictions (${specialistModel.gestures.join(', ')}):`, specialistResults.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
-            
-            const specialistTopResult = specialistResults.sort((a, b) => b.probability - a.probability)[0];
-            
-            // Use specialist model if it's more confident
-            if (specialistTopResult && specialistTopResult.probability > topResult.probability) {
-              console.log(`✨ Using specialist model: ${specialistTopResult.className} (${(specialistTopResult.probability * 100).toFixed(1)}%) > main: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
-              topResult = specialistTopResult;
-            } else {
-              console.log(`📊 Keeping main model result: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+      // Enhanced ensemble: consult specialists for top-2 predictions
+      const ensemblePredictions = new Map<string, { mainProb: number; specialistProb?: number }>();
+      
+      // Initialize with main model predictions
+      results.forEach(r => {
+        ensemblePredictions.set(r.className, { mainProb: r.probability });
+      });
+      
+      // Consult specialists for top-2 gestures
+      for (const gesture of top2Gestures) {
+        const specialistModel = this.specialistModels.find(sm => sm.gestures.includes(gesture));
+        
+        if (specialistModel) {
+          console.log(`🔍 Consulting specialist for top-${top2Gestures.indexOf(gesture) + 1} gesture: ${gesture} (main: ${(ensemblePredictions.get(gesture)!.mainProb * 100).toFixed(1)}%)`);
+          
+          // Run specialist model prediction
+          const specialistOutput = specialistModel.model.predict(tensor) as tf.Tensor;
+          const specialistData = await specialistOutput.data();
+          specialistOutput.dispose();
+          
+          // Store specialist predictions
+          specialistModel.metadata.labels.forEach((label: string, index: number) => {
+            const displayLabel = LABEL_MAPPING[label] || label;
+            const existing = ensemblePredictions.get(displayLabel);
+            if (existing) {
+              existing.specialistProb = Number(specialistData[index]);
             }
-            break; // Only use one specialist model per gesture
-          }
+          });
+          
+          console.log(`🎓 Specialist predictions: ${specialistModel.gestures.map(g => {
+            const prob = ensemblePredictions.get(g)?.specialistProb || 0;
+            return `${g}: ${(prob * 100).toFixed(1)}%`;
+          }).join(', ')}`);
         }
       }
       
-      if (topResult && topResult.probability > 0.05) {
-        console.log(`🎯 Final prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
-        return [topResult];
+      // Blend predictions: weighted average (60% main, 40% specialist when available)
+      const blendedResults = Array.from(ensemblePredictions.entries()).map(([className, probs]) => {
+        let finalProb = probs.mainProb;
+        
+        if (probs.specialistProb !== undefined) {
+          // Weighted ensemble: 60% main + 40% specialist
+          finalProb = (0.6 * probs.mainProb) + (0.4 * probs.specialistProb);
+          console.log(`🔄 Blending ${className}: main(${(probs.mainProb * 100).toFixed(1)}%) + specialist(${(probs.specialistProb * 100).toFixed(1)}%) = ${(finalProb * 100).toFixed(1)}%`);
+        }
+        
+        return {
+          className,
+          probability: finalProb
+        };
+      });
+      
+      // Sort and return full distribution for downstream fallback logic
+      const sortedBlended = blendedResults.sort((a, b) => b.probability - a.probability);
+      
+      if (sortedBlended[0] && sortedBlended[0].probability > 0.05) {
+        console.log(`🎯 Final ensemble prediction: ${sortedBlended[0].className} (${(sortedBlended[0].probability * 100).toFixed(1)}%)`);
+        // Return top result for now, but keep full distribution available
+        return [sortedBlended[0]];
       }
       
       console.log('🎯 No confident predictions found');
