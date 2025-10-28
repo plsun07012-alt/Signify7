@@ -15,7 +15,7 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
   // Time-weighted confidence accumulator for fast gesture detection
   const confidenceAccumulator = useRef<Map<string, ConfidenceScore>>(new Map());
   const DECAY_TIME = 400; // ms - confidence decays over this period
-  const CONFIRM_THRESHOLD = 0.6; // accumulated score needed to confirm gesture (lowered for better responsiveness)
+  const CONFIRM_THRESHOLD = 1.0; // accumulated score needed to confirm gesture (lowered for better responsiveness)
 
   // Load the enhanced BIM detector on mount
   useEffect(() => {
@@ -107,7 +107,7 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
   useEffect(() => {
     if (!isActive || isModelLoading) return;
 
-    const interval = setInterval(detect, 60); // Increased to ~16 FPS for very fast gesture detection
+    const interval = setInterval(detect, 120); // Increased to ~8 FPS for fast gesture detection
     
     return () => {
       clearInterval(interval);
