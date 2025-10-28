@@ -93,7 +93,7 @@ export class TeachableMachineModel {
       // Get top prediction
       const topResult = results.sort((a, b) => b.probability - a.probability)[0];
       
-      if (topResult && topResult.probability > 0.15) {
+      if (topResult && topResult.probability > 0.08) {
         console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
@@ -131,14 +131,14 @@ export class BIMSignDetector {
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
     'gagal': 'Fail gesture',
-    'lulus': 'Pass gesture',
+    'lulus': 'Pass gesture - two clenched fists on top of each other followed by a check sign',
     'peperiksaan': 'Examination gesture',
     'sains': 'Science gesture',
     'sejarah': 'History gesture',
     'pinjam': 'Borrow gesture',
     'salin': 'Copy gesture',
     'warna': 'Color gesture',
-    'language': 'Language gesture',
+    'language': 'Language gesture - two hands moving outwards like waves',
     'ajar': 'Teach gesture'
   };
 
@@ -185,7 +185,7 @@ export class BIMSignDetector {
           current.probability > prev.probability ? current : prev
         );
         
-        if (bestML.probability > 0.2) { // Lower threshold for custom model
+        if (bestML.probability > 0.10) { // More sensitive threshold for better detection
           mlResult = bestML;
           console.log('🤖 CUSTOM ML prediction:', bestML.className, 'confidence:', bestML.probability);
         }
