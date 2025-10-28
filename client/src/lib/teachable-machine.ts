@@ -5,7 +5,8 @@ import { BIMPatternDetector } from './bim-patterns';
 const MODEL_URL = '/model/';
 const SPECIALIST_MODELS = [
   { url: '/model-specialist/', gestures: ['sejarah', 'bahasa', 'salin'] },
-  { url: '/model-specialist-2/', gestures: ['warna', 'pinjam', 'peperiksaan'] }
+  { url: '/model-specialist-2/', gestures: ['warna', 'pinjam', 'peperiksaan'] },
+  { url: '/model-specialist-3/', gestures: ['gagal', 'lulus', 'ajar', 'sains'] }
 ];
 
 // Label mapping for display (model outputs -> display labels)
