@@ -6,10 +6,16 @@ const MODEL_URL = '/model/';
 
 // Label mapping for display (model outputs -> display labels)
 const LABEL_MAPPING: Record<string, string> = {
-  'tolong': 'tolong(lah)',
-  'bantu': 'tolong(bantu)',
-  'keluarga': 'keluarga',
-  'sakit': 'sakit'
+  'gagal': 'gagal',
+  'lulus': 'lulus',
+  'peperiksaan': 'peperiksaan',
+  'sains': 'sains',
+  'sejarah': 'sejarah',
+  'pinjam': 'pinjam',
+  'salin': 'salin',
+  'warna': 'warna',
+  'language': 'language',
+  'ajar': 'ajar'
 };
 
 export class TeachableMachineModel {
@@ -124,10 +130,16 @@ export class BIMSignDetector {
   
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'tolong(lah)': 'Help/Please gesture',
-    'tolong(bantu)': 'Assist gesture',
-    'keluarga': 'Family gesture',
-    'sakit': 'Sick/Pain gesture'
+    'gagal': 'Fail gesture',
+    'lulus': 'Pass gesture',
+    'peperiksaan': 'Examination gesture',
+    'sains': 'Science gesture',
+    'sejarah': 'History gesture',
+    'pinjam': 'Borrow gesture',
+    'salin': 'Copy gesture',
+    'warna': 'Color gesture',
+    'language': 'Language gesture',
+    'ajar': 'Teach gesture'
   };
 
   constructor() {

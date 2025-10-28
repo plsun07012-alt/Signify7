@@ -8,24 +8,54 @@ export function BIMInstructionCard() {
 
   const bimSigns = [
     {
-      word: 'tolong(lah)',
-      description: 'Please Help gesture',
-      tips: 'Hand gesture politely requesting help (formal)'
+      word: 'gagal',
+      description: 'Fail gesture',
+      tips: 'Hand gesture indicating failure or unsuccessful outcome'
     },
     {
-      word: 'tolong(bantu)',
-      description: 'Help/Assist gesture',
-      tips: 'Hand gesture offering or requesting assistance'
+      word: 'lulus',
+      description: 'Pass gesture',
+      tips: 'Hand gesture indicating success or passing'
     },
     {
-      word: 'keluarga',
-      description: 'Family gesture',
-      tips: 'Hand gesture representing family or relatives'
+      word: 'peperiksaan',
+      description: 'Examination gesture',
+      tips: 'Hand gesture representing test or examination'
     },
     {
-      word: 'sakit',
-      description: 'Sick/Pain gesture',
-      tips: 'Hand gesture indicating sickness or pain'
+      word: 'sains',
+      description: 'Science gesture',
+      tips: 'Hand gesture representing science subject'
+    },
+    {
+      word: 'sejarah',
+      description: 'History gesture',
+      tips: 'Hand gesture representing history subject'
+    },
+    {
+      word: 'pinjam',
+      description: 'Borrow gesture',
+      tips: 'Hand gesture for borrowing items'
+    },
+    {
+      word: 'salin',
+      description: 'Copy gesture',
+      tips: 'Hand gesture for copying or duplicating'
+    },
+    {
+      word: 'warna',
+      description: 'Color gesture',
+      tips: 'Hand gesture representing colors'
+    },
+    {
+      word: 'language',
+      description: 'Language gesture',
+      tips: 'Hand gesture representing language or speech'
+    },
+    {
+      word: 'ajar',
+      description: 'Teach gesture',
+      tips: 'Hand gesture representing teaching or instruction'
     }
   ];
 
@@ -71,7 +101,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: tolong(lah), tolong(bantu), keluarga, sakit</li>
+                <li>• Target signs: gagal, lulus, peperiksaan, sains, sejarah, pinjam, salin, warna, language, ajar</li>
               </ul>
             </div>
           </div>

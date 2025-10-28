@@ -53,7 +53,7 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
           <div className="text-center text-white">
             <Camera className="w-16 h-16 mb-3 opacity-50 mx-auto" />
             <p className="text-lg font-medium mb-2">BIM Detection Ready</p>
-            <p className="text-sm opacity-75 mb-4">Show signs clearly: hai, terima kasih, ya, tidak</p>
+            <p className="text-sm opacity-75 mb-4">Show signs clearly: gagal, lulus, peperiksaan, sains</p>
             <p className="text-xs opacity-60">Make sure your hands are visible and well-lit</p>
             <Button 
               onClick={handleToggleCamera}
