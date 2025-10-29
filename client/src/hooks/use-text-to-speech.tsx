@@ -7,9 +7,10 @@ export function useTextToSpeech() {
 
   const isSupported = 'speechSynthesis' in window;
 
-  // BIM audio file mappings (currently using TTS fallback for new words)
+  // BIM audio file mappings
   const bimAudioFiles: Record<string, string> = {
-    // Audio files not yet available for new BIM words
+    'peperiksaan': '/audio/peperiksaan.mp3',
+    'ajar': '/audio/ajar.mp3',
   };
 
   const speak = useCallback((text: string) => {
