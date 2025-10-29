@@ -3,7 +3,7 @@ import { apiRequest } from '@/lib/queryClient';
 import type { Translation, InsertTranslation } from '@shared/schema';
 
 export function useTranslations(limit: number = 20) {
-  return useQuery({
+  return useQuery<Translation[]>({
     queryKey: [`/api/translations?limit=${limit}`],
   });
 }
@@ -24,7 +24,7 @@ export function useCreateTranslation() {
 }
 
 export function useTranslation(id: number) {
-  return useQuery({
+  return useQuery<Translation>({
     queryKey: ['/api/translations', id],
     enabled: !!id,
   });
