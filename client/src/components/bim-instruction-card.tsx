@@ -48,7 +48,7 @@ export function BIMInstructionCard() {
       tips: 'Hand gesture representing colors'
     },
     {
-      word: 'language',
+      word: 'bahasa',
       description: 'Language gesture',
       tips: 'Hand gesture representing language or speech'
     },
@@ -101,7 +101,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: gagal, lulus, peperiksaan, sains, sejarah, pinjam, salin, warna, language, ajar</li>
+                <li>• Target signs: gagal, lulus, peperiksaan, sains, sejarah, pinjam, salin, warna, bahasa, ajar</li>
               </ul>
             </div>
           </div>

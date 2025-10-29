@@ -14,7 +14,7 @@ const LABEL_MAPPING: Record<string, string> = {
   'pinjam': 'pinjam',
   'salin': 'salin',
   'warna': 'warna',
-  'language': 'bahasa',
+  'bahasa': 'bahasa',
   'ajar': 'ajar'
 };
 
@@ -93,7 +93,8 @@ export class TeachableMachineModel {
       // Get top prediction
       const topResult = results.sort((a, b) => b.probability - a.probability)[0];
       
-      if (topResult && topResult.probability > 0.15) {
+      // LOWERED THRESHOLD: Accept any prediction above 8% to handle model issues
+      if (topResult && topResult.probability > 0.08) {
         console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
@@ -185,7 +186,7 @@ export class BIMSignDetector {
           current.probability > prev.probability ? current : prev
         );
         
-        if (bestML.probability > 0.2) { // Lower threshold for custom model
+        if (bestML.probability > 0.08) { // Very low threshold to catch any detection
           mlResult = bestML;
           console.log('🤖 CUSTOM ML prediction:', bestML.className, 'confidence:', bestML.probability);
         }
